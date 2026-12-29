@@ -10,76 +10,45 @@
 
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ReferenceLine } from 'recharts'
 
+import { riskMedian } from '@/lib/survival-analysis'
+
 interface RiskDistributionChartProps {
   riskScores: number[]
   compact?: boolean
 }
 
 export default function RiskDistributionChart({ riskScores, compact = false }: RiskDistributionChartProps) {
-  // Create histogram bins
+  if (!riskScores.length) return null
   const min = Math.min(...riskScores)
   const max = Math.max(...riskScores)
-  const binCount = 20
-  const binWidth = (max - min) / binCount
-
-  const bins: { range: string; count: number; midPoint: number }[] = []
-  for (let i = 0; i < binCount; i++) {
-    const binStart = min + i * binWidth
-    const binEnd = binStart + binWidth
-    const midPoint = (binStart + binEnd) / 2
-    const count = riskScores.filter(s => s >= binStart && s < binEnd).length
-    bins.push({
-      range: `${binStart.toFixed(2)}-${binEnd.toFixed(2)}`,
-      count,
-      midPoint
-    })
-  }
-
-  const median = [...riskScores].sort((a, b) => a - b)[Math.floor(riskScores.length / 2)]
-  
-  const height = compact ? 220 : 350
-  const margin = compact 
-    ? { top: 10, right: 20, left: 10, bottom: 10 }
-    : { top: 20, right: 30, left: 20, bottom: 40 }
+  const binCount = max === min ? 1 : 20
+  const binWidth = (max - min) / binCount || 1
+  const bins = Array.from({ length: binCount }, (_, index) => ({
+    midPoint: min === max ? min : min + (index + 0.5) * binWidth,
+    count: 0,
+  }))
+  // Include the maximum score in the last bin.
+  const binFor = (value: number) => bins[Math.min(binCount - 1, Math.floor((value - min) / binWidth))]
+  for (const score of riskScores) binFor(score).count++
+  const median = riskMedian(riskScores)
+  const tick = { fontSize: compact ? 12 : 14, fill: '#475569' }
 
   return (
-    <div className="w-full overflow-hidden" style={{ height }}>
+    <div className="w-full min-w-0" style={{ height: compact ? 230 : 350 }}>
       <ResponsiveContainer width="100%" height="100%">
-        <BarChart data={bins} margin={margin}>
-          <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-          <XAxis 
-            dataKey="midPoint"
-            tick={{ fontSize: compact ? 9 : 11 }}
-            tickFormatter={(value) => value.toFixed(1)}
-            label={!compact ? { value: '风险评分', position: 'insideBottom', offset: -15 } : undefined}
-          />
-          <YAxis 
-            tick={{ fontSize: compact ? 10 : 12 }}
-            label={!compact ? { value: '患者数量', angle: -90, position: 'insideLeft' } : undefined}
-            width={compact ? 30 : 45}
-          />
-          <Tooltip 
-            formatter={(value: number) => [value, '患者数']}
-            labelFormatter={(label) => `风险评分: ${Number(label).toFixed(3)}`}
-            contentStyle={{ 
-              backgroundColor: 'white', 
-              border: '1px solid #e2e8f0',
-              borderRadius: '8px',
-              fontSize: compact ? '12px' : '14px'
-            }}
-          />
-          <ReferenceLine 
-            x={median} 
-            stroke="#f59e0b" 
-            strokeWidth={2}
-            strokeDasharray="5 5"
-            label={!compact ? { value: '中位数', position: 'top', fill: '#f59e0b', fontSize: 12 } : undefined}
-          />
-          <Bar 
-            dataKey="count" 
-            fill="#6366f1"
-            radius={[4, 4, 0, 0]}
-          />
+        <BarChart data={bins} margin={{ top: 32, right: 20, left: 4, bottom: 4 }}>
+          <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+          <XAxis dataKey="midPoint" tick={tick} tickFormatter={(value) => value.toFixed(2)}
+            interval="equidistantPreserveStart" height={42} tickLine={false}
+            label={{ value: '风险评分', position: 'insideBottom', offset: 0, ...tick }} />
+          <YAxis allowDecimals={false} tick={tick} tickLine={false} width={60}
+            label={{ value: '样本数', angle: -90, position: 'insideLeft', textAnchor: 'middle', ...tick }} />
+          <Tooltip formatter={(value) => [value, '样本数']}
+            labelFormatter={(label) => `区间中点 ${Number(label).toFixed(3)}`} />
+          <ReferenceLine x={binFor(median).midPoint} stroke="#b45309" strokeDasharray="5 4"
+            isFront strokeWidth={2}
+            label={{ value: `中位数 ${median.toFixed(3)}`, position: 'top', fill: '#92400e', fontSize: 13 }} />
+          <Bar dataKey="count" fill="#6366f1" radius={[4, 4, 0, 0]} isAnimationActive={false} />
         </BarChart>
       </ResponsiveContainer>
     </div>

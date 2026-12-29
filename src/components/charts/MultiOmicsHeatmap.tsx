@@ -1,12 +1,13 @@
 'use client'
 
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, PieChart, Pie, Legend } from 'recharts'
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, PieChart, Pie, LabelList } from 'recharts'
 
 interface MultiOmicsHeatmapProps {
+  compact?: boolean
   data: { modality: string; contribution: number }[]
 }
 
-export default function MultiOmicsHeatmap({ data }: MultiOmicsHeatmapProps) {
+export default function MultiOmicsHeatmap({ data, compact = false }: MultiOmicsHeatmapProps) {
   const colors = ['#3b82f6', '#a855f7', '#10b981']
 
   const pieData = data.map((item, index) => ({
@@ -14,6 +15,25 @@ export default function MultiOmicsHeatmap({ data }: MultiOmicsHeatmapProps) {
     value: item.contribution * 100,
     fill: colors[index]
   }))
+
+  if (compact) {
+    return (
+      <div className="h-[246px] w-full">
+        <ResponsiveContainer width="100%" height="100%">
+          <BarChart data={pieData} layout="vertical" margin={{ top: 4, right: 60, left: 4, bottom: 0 }}>
+            <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" horizontal={false} />
+            <XAxis type="number" domain={[0, 50]} tickFormatter={(value) => `${value}%`} tick={{ fontSize: 12 }} />
+            <YAxis type="category" dataKey="name" width={86} tick={{ fontSize: 13 }} />
+            <Bar dataKey="value" barSize={32} radius={[0, 5, 5, 0]} isAnimationActive={false}>
+              {pieData.map((item) => <Cell key={item.name} fill={item.fill} />)}
+              <LabelList dataKey="value" position="right" offset={8} fill="#334155" fontSize={14}
+                formatter={(value) => `${Number(value).toFixed(1)}%`} />
+            </Bar>
+          </BarChart>
+        </ResponsiveContainer>
+      </div>
+    )
+  }
 
   return (
     <div className="grid gap-6 md:grid-cols-2">

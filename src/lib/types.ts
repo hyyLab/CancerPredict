@@ -22,9 +22,9 @@ export interface GeneImportance {
   importance: number
 }
 
-/** 组学模态贡献度 */
+/** 组学视图贡献度 */
 export interface ModalityContribution {
-  /** 组学模态名称 */
+  /** 组学视图名称 */
   modality: string
   /** 贡献度占比（0~1） */
   contribution: number
@@ -48,7 +48,7 @@ export interface PredictionResult {
   lowRiskSurvival: SurvivalPoint[]
   /** Top 预后相关基因（按重要性降序） */
   topGenes: GeneImportance[]
-  /** 多组学模态贡献度（仅 SCRSurv 使用） */
+  /** 多组学视图贡献度（仅 SCRSurv 使用） */
   modalityContribution?: ModalityContribution[]
   /** 是否包含可用于生存指标与KM曲线的生存时间/状态 */
   hasSurvivalInfo?: boolean
@@ -56,7 +56,6 @@ export interface PredictionResult {
   sampleCount?: number
   /** 预测输入的特征数 */
   featureCount?: number
-  hasSurvivalInfo?: boolean
 }
 
 /** 支持的模型类型 */
@@ -70,7 +69,7 @@ export interface DatasetInfo {
   name: string
   /** 样本数量 */
   samples: number
-  /** 支持的组学模态 */
+  /** 支持的组学视图 */
   omics: string[]
   geneFeatures?: number
   scrFeatures?: number
@@ -105,6 +104,7 @@ export interface SCRSurvRequest {
   fileName?: string
   sampleCount?: number
   featureCount?: number
+  hasSurvivalInfo?: boolean
   /** 子空间数量 */
   numSubspaces: number
   embedDim: number

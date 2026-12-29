@@ -7,7 +7,7 @@ import { Toaster } from "@/components/ui/toaster";
  * 用于浏览器标签页显示与搜索引擎收录
  */
 export const metadata: Metadata = {
-  title: "CancerPrognosis - 癌症预后预测系统 V1.0.0",
+  title: "CancerPrognosis - 癌症预后预测系统",
   description:
     "基于深度学习的癌症预后预测系统，整合 DTAESurv 单组学与 SCRSurv 多组学生存预测模型，提供 Kaplan-Meier 生存分析、风险评分分层与预后基因识别能力，为临床科研提供辅助决策支持。",
   keywords: [

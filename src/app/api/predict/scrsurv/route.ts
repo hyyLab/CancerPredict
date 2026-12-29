@@ -2,7 +2,7 @@
  * @module 癌症预后预测系统 - SCRSurv 多组学预测接口
  * @description 接收数据集编号与模型超参数，调用生存分析核心算法库
  *              执行多组学（基因表达/DNA甲基化/CNV）生存预测，
- *              返回预测结果及各模态贡献度
+ *              返回预测结果及各组学视图贡献度
  * @version 1.0.0
  * @copyright 2025 CancerPrognosis 项目组
  */

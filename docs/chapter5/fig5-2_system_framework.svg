@@ -1,0 +1,148 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="3200" height="1800" viewBox="0 0 1600 900" role="img" aria-labelledby="desc">
+  <desc id="desc">登录与用户管理、系统概述和任务记录连接预测模块。单组学和多组学数据经过预处理，分别对应 DTAESurv 和 SCRSurv 模型推理流程，分析结果可视化并导出。参考队列、模型基准与本地存储为各模块提供支持。</desc>
+  <defs>
+    <style>
+      text {font-family:"Microsoft YaHei","PingFang SC","Noto Sans CJK SC",sans-serif;fill:#1b364c;text-anchor:middle;font-size:24px}
+      .name {font-size:29px;font-weight:700}
+      .sub {font-size:24px;fill:#344f64}
+      .link {font-size:22px;fill:#35576b;text-anchor:start}
+      .title {font-size:33px;font-weight:700;fill:#fff;letter-spacing:4px}
+      .phase {font-size:28px;font-weight:700;fill:#075d60}
+      .branch {font-size:26px;font-weight:700;fill:#194e86}
+      .multi {fill:#006a60}
+      .node {fill:#f6f9fc;stroke:#9aafbf;stroke-width:2}
+      .slot {fill:#fff;stroke:#aec4d1;stroke-width:2}
+      .blue {fill:#f0f6ff;stroke:#729aca;stroke-width:2}
+      .green {fill:#edf9f6;stroke:#5aa69b;stroke-width:2}
+      .icon {fill:none;stroke:#285572;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+      .edge {fill:none;stroke:#426176;stroke-width:3;marker-end:url(#arrow)}
+      .flow {fill:none;stroke:#0a736f;stroke-width:3.5;marker-end:url(#flowArrow)}
+    </style>
+    <marker id="arrow" viewBox="0 0 14 14" refX="13" refY="7" markerWidth="15" markerHeight="15" markerUnits="userSpaceOnUse" orient="auto">
+      <path fill="#426176" d="M0 0 14 7 0 14Z"/>
+    </marker>
+    <marker id="flowArrow" viewBox="0 0 16 16" refX="15" refY="8" markerWidth="18" markerHeight="18" markerUnits="userSpaceOnUse" orient="auto">
+      <path fill="#0a736f" d="M0 0 16 8 0 16Z"/>
+    </marker>
+  </defs>
+
+  <rect width="1600" height="900" fill="#fff"/>
+
+  <!-- 访问和任务管理 -->
+  <g>
+    <rect class="node" x="26" y="26" width="476" height="126" rx="10"/>
+    <g class="icon" transform="translate(155 64)">
+      <path d="M0 -21Q10 -15 19 -14V0Q18 15 0 23Q-18 15 -19 0V-14Q-10 -15 0 -21Z"/>
+      <circle cy="-3" r="5"/><path d="M-9 9C-9 1 9 1 9 9"/>
+    </g>
+    <text class="name" x="292" y="76">登录与用户管理</text>
+    <text class="sub" x="264" y="124">身份验证、角色管理与账号启停</text>
+
+    <rect class="node" x="562" y="26" width="476" height="126" rx="10"/>
+    <g class="icon" transform="translate(734 65)">
+      <rect x="-18" y="-18" width="14" height="14" rx="2"/><rect x="4" y="-18" width="14" height="14" rx="2"/>
+      <rect x="-18" y="4" width="14" height="14" rx="2"/><rect x="4" y="4" width="14" height="14" rx="2"/>
+    </g>
+    <text class="name" x="828" y="76">系统概述</text>
+    <text class="sub" x="800" y="124">模型介绍、适用队列与分析流程</text>
+
+    <rect class="node" x="1098" y="26" width="476" height="126" rx="10"/>
+    <g class="icon" transform="translate(1270 65)">
+      <path d="M-19 -3A19 19 0 1 1 -17 10M-19 -16V-3H-6M0 -10V0L8 5"/>
+    </g>
+    <text class="name" x="1364" y="76">任务记录</text>
+    <text class="sub" x="1336" y="124">任务筛选、状态查询与明细下载</text>
+  </g>
+
+  <g>
+    <path class="edge" d="M204 153V226"/><text class="link" x="222" y="197">权限控制</text>
+    <path class="edge" d="M740 153V226"/><text class="link" x="758" y="197">模型选择</text>
+    <path class="edge" d="M1176 227V154"/><text class="link" x="1194" y="197">保存任务</text>
+    <path class="edge" d="M1380 153V226"/><text class="link" x="1398" y="197">回看结果</text>
+  </g>
+
+  <!-- 两条模型路径共享文件解析和结果展示 -->
+  <rect x="26" y="228" width="1548" height="466" rx="10" fill="#f8fcfc" stroke="#0a6b69" stroke-width="3"/>
+  <path fill="#0a6665" d="M36 228H1564Q1574 228 1574 238V294H26V238Q26 228 36 228Z"/>
+  <text class="title" x="802" y="273">预测模块</text>
+
+  <g>
+    <text class="phase" x="210" y="349">上传数据</text>
+    <text class="phase" x="576" y="349">数据预处理</text>
+    <text class="phase" x="942" y="349">模型推理</text>
+    <text class="phase" x="1349" y="349">结果可视化与导出</text>
+    <path class="flow" d="M319 339H447"/><path class="flow" d="M703 339H834"/><path class="flow" d="M1050 339H1171"/>
+  </g>
+
+  <g>
+    <rect class="blue" x="58" y="377" width="304" height="130" rx="8"/>
+    <text class="branch" x="210" y="431">单组学</text>
+    <text x="210" y="475">基因表达矩阵</text>
+    <rect class="green" x="58" y="533" width="304" height="130" rx="8"/>
+    <text class="branch multi" x="210" y="570">多组学</text>
+    <text x="210" y="610">基因表达、DNA 甲基化</text>
+    <text x="210" y="644">与拷贝数变异（CNV）</text>
+  </g>
+
+  <g>
+    <rect class="slot" x="424" y="377" width="304" height="286" rx="8"/>
+    <text x="576" y="425">CSV / TSV 文件解析</text>
+    <path stroke="#cbdadf" stroke-width="2" d="M452 448H700 M452 519H700 M452 590H700"/>
+    <text x="576" y="492">样本与特征统计</text>
+    <text x="576" y="563">生存字段识别</text>
+    <text x="576" y="634">三组学文件完整性检查</text>
+  </g>
+
+  <g>
+    <rect class="blue" x="790" y="377" width="304" height="130" rx="8"/>
+    <text class="branch" x="942" y="431">DTAESurv</text>
+    <text x="942" y="475">单组学风险评分</text>
+    <rect class="green" x="790" y="533" width="304" height="130" rx="8"/>
+    <text class="branch multi" x="942" y="587">SCRSurv</text>
+    <text x="942" y="631">多组学风险评分</text>
+  </g>
+
+  <g>
+    <rect class="slot" x="1156" y="377" width="386" height="286" rx="8"/>
+    <text x="1349" y="423">风险分层与 KM 曲线</text>
+    <text x="1349" y="474">风险分布与预后基因排序</text>
+    <text x="1349" y="525">组学贡献度（SCRSurv）</text>
+    <path stroke="#9bb9bd" stroke-width="2" d="M1184 553H1514"/>
+    <text x="1349" y="598">CSV 明细与 PNG 图表</text>
+    <text x="1349" y="636">PDF 报告预览与导出</text>
+  </g>
+
+  <g>
+    <path class="flow" d="M363 442H421"/><path class="flow" d="M363 598H421"/>
+    <path class="flow" d="M729 442H787"/><path class="flow" d="M729 598H787"/>
+    <path class="flow" d="M1095 442H1153"/><path class="flow" d="M1095 598H1153"/>
+  </g>
+
+  <!-- 参考资源和浏览器存储 -->
+  <g>
+    <path class="edge" d="M264 747V697"/>
+    <path class="edge" d="M800 747V697"/>
+    <path class="edge" d="M1336 696V746"/>
+
+    <rect class="node" x="26" y="748" width="476" height="126" rx="10"/>
+    <g class="icon" transform="translate(198 787)">
+      <ellipse cy="-13" rx="18" ry="7"/>
+      <path d="M-18 -13V13A18 7 0 0 0 18 13V-13M-18 0A18 7 0 0 0 18 0"/>
+    </g>
+    <text class="name" x="292" y="798">参考队列</text>
+    <text class="sub" x="264" y="846">8 个 TCGA 队列及适用模型</text>
+    <rect class="node" x="562" y="748" width="476" height="126" rx="10"/>
+    <g class="icon" transform="translate(734 787)">
+      <path d="M-19 -18V18H20M-10 9V-3M1 9V-16M12 9V-8"/>
+    </g>
+    <text class="name" x="828" y="798">模型基准</text>
+    <text class="sub" x="800" y="846">各队列的 C-index 与 AUC</text>
+    <rect class="node" x="1098" y="748" width="476" height="126" rx="10"/>
+    <g class="icon" transform="translate(1227 787)">
+      <rect x="-20" y="-17" width="40" height="34" rx="4"/>
+      <path d="M-20 -6H20M-13 -12H-12M-6 -12H-5M-10 2H10M-10 9H3"/>
+    </g>
+    <text class="name" x="1364" y="798">浏览器本地存储</text>
+    <text class="sub" x="1336" y="846">会话、用户信息与任务结果</text>
+  </g>
+</svg>

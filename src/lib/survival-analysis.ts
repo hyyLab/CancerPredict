@@ -183,8 +183,9 @@ export function computeKaplanMeier(times: number[], events: number[]): SurvivalP
       if (samples[j].event === 1) deaths++
       j++
     }
-    if (deaths > 0) {
-      survival *= 1 - deaths / atRisk
+    survival *= 1 - deaths / atRisk
+    // 若末次随访为删失，水平线应延伸至该日，但不降低生存概率。
+    if (deaths > 0 || j === samples.length) {
       curve.push({ time: currentTime, survival: Math.round(survival * 10000) / 10000 })
     }
     atRisk -= j - i
@@ -197,6 +198,14 @@ export function computeKaplanMeier(times: number[], events: number[]): SurvivalP
 /* ------------------------------------------------------------------ */
 /* 风险建模与预测结果生成                                               */
 /* ------------------------------------------------------------------ */
+
+/** 以同一阈值划分曲线、风险统计和导出明细。 */
+export function riskMedian(scores: number[]): number {
+  if (!scores.length) return 0
+  const sorted = [...scores].sort((a, b) => a - b)
+  const mid = Math.floor(sorted.length / 2)
+  return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2
+}
 
 /** 已知预后相关基因池（文献报道的泛癌种预后基因） */
 const PROGNOSTIC_GENE_POOL = [
@@ -213,7 +222,7 @@ const PROGNOSTIC_GENE_POOL = [
  * 2. 以风险评分中位数将患者划分为高、低风险组
  * 3. 对两组分别执行 Kaplan-Meier 估计
  * 4. 从基因池中抽取 Top 预后基因并赋重要性评分
- * 5. （多组学模式）计算各模态贡献度
+ * 5. （多组学模式）计算各视图贡献度
  */
 export function generatePrediction(
   datasetCode: string,
@@ -236,18 +245,17 @@ export function generatePrediction(
   const events: number[] = []
   for (let i = 0; i < cohortSize; i++) {
     const risk = gaussian(rng) * 0.45
-    // 生存时间 = 基线 1800 天，风险越高衰减越快，并叠加随机波动
-    const time = Math.max(30, Math.round(1800 - risk * 620 + gaussian(rng) * 420))
-    // 约 65% 的样本发生终点事件，其余为删失
-    const event = rng() > 0.35 ? 1 : 0
+    // 合成队列采用对数正态加速失效时间模型，基线中位时间 4 年。
+    // 独立生成 2～10 年的随访期限，先结束随访的样本计为右删失。
+    const eventTime = 4 * 365 * Math.exp(-1.2 * risk + 0.32 * gaussian(rng))
+    const followUp = (2 + 8 * rng()) * 365
     riskScores.push(Math.round(risk * 10000) / 10000)
-    survivalTimes.push(time)
-    events.push(event)
+    survivalTimes.push(Math.round(Math.min(eventTime, followUp)))
+    events.push(eventTime <= followUp ? 1 : 0)
   }
 
   /* 2. 中位数分层 */
-  const sorted = [...riskScores].sort((a, b) => a - b)
-  const median = sorted[Math.floor(sorted.length / 2)]
+  const median = riskMedian(riskScores)
 
   /* 3. 分组 Kaplan-Meier 估计 */
   const highTimes: number[] = []
@@ -276,7 +284,7 @@ export function generatePrediction(
     topGenes.push({ gene, importance: Math.round(importance * 1000) / 1000 })
   }
 
-  /* 5. 多组学模态贡献度（SCRSurv 专属） */
+  /* 5. 多组学贡献度（SCRSurv 专属） */
   let modalityContribution: ModalityContribution[] | undefined
   if (modelType === 'SCRSurv') {
     const raw = [
@@ -317,7 +325,7 @@ export function generatePrediction(
  */
 export function toPatientCsv(result: PredictionResult): string {
   const header = '样本编号,风险评分,风险分组,生存时间(天),事件状态'
-  const median = [...result.riskScores].sort((a, b) => a - b)[Math.floor(result.riskScores.length / 2)] ?? 0
+  const median = riskMedian(result.riskScores)
   const rows = result.riskScores.map((score, i) => {
     const group = score > median ? '高风险' : '低风险'
     const time = result.hasSurvivalInfo === false ? '' : result.survivalTimes[i]
@@ -337,7 +345,8 @@ export function toAnalysisReport(
   modelType: ModelType
 ): string {
   const dataset = getDatasetConfig(datasetCode)
-  const highRisk = result.riskScores.filter((r) => r > 0).length
+  const median = riskMedian(result.riskScores)
+  const highRisk = result.riskScores.filter((r) => r > median).length
   const lowRisk = result.riskScores.length - highRisk
   const eventCount = result.events.filter((e) => e === 1).length
   const lines: string[] = [
@@ -367,7 +376,7 @@ export function toAnalysisReport(
   ]
 
   if (result.modalityContribution?.length) {
-    lines.push('---------- 多组学模态贡献度 ----------')
+    lines.push('---------- 多组学贡献度 ----------')
     result.modalityContribution.forEach((m) => {
       lines.push(`${m.modality.padEnd(8)} : ${(m.contribution * 100).toFixed(1)}%`)
     })

@@ -120,3 +120,37 @@
     @apply bg-background text-foreground;
   }
 }
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 9mm;
+  }
+
+  /* Radix mounts the dialog beside the app and locks scrolling on body. */
+  body:has(> #report-preview) {
+    overflow: visible !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  body:has(> #report-preview) > :not(#report-preview) {
+    display: none !important;
+  }
+
+  #report-preview {
+    position: static;
+    display: block;
+    width: 190mm;
+    max-width: 100%;
+    max-height: none;
+    margin: auto;
+    overflow: visible;
+    /* Reset the dialog offset separately. Combining this with transform drops translate in production. */
+    translate: none;
+    animation: none;
+    border: 0;
+    box-shadow: none;
+    print-color-adjust: exact;
+  }
+}

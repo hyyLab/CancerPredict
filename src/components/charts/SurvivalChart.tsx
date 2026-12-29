@@ -9,77 +9,89 @@
 'use client'
 
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts'
+import type { SurvivalPoint } from '@/lib/types'
 
 interface SurvivalChartProps {
-  highRisk: { time: number; survival: number }[]
-  lowRisk: { time: number; survival: number }[]
+  highRisk: SurvivalPoint[]
+  lowRisk: SurvivalPoint[]
   compact?: boolean
 }
 
-export default function SurvivalChart({ highRisk, lowRisk, compact = false }: SurvivalChartProps) {
-  // Combine data for the chart
-  const data = highRisk.map((h, i) => ({
-    time: h.time,
-    highRisk: Math.round(h.survival * 1000) / 1000,
-    lowRisk: Math.round(lowRisk[i]?.survival * 1000) / 1000,
-  }))
+/** 将两条有序 KM 曲线对齐到随访时间并集，仅在各自随访期内沿用上一次估计。 */
+export function alignSurvivalCurves(highRisk: SurvivalPoint[], lowRisk: SurvivalPoint[]) {
+  const times = [...new Set([...highRisk, ...lowRisk].map(({ time }) => time))].sort((a, b) => a - b)
 
-  const height = compact ? 220 : 350
-  const margin = compact 
-    ? { top: 10, right: 20, left: 10, bottom: 10 }
-    : { top: 20, right: 30, left: 20, bottom: 20 }
+  function interpolate(curve: SurvivalPoint[]) {
+    const end = curve.at(-1)?.time ?? -1
+    let index = -1
+    return times.map((time) => {
+      while (index + 1 < curve.length && curve[index + 1].time <= time) index++
+      return index < 0 || time > end ? null : curve[index].survival
+    })
+  }
+
+  const high = interpolate(highRisk)
+  const low = interpolate(lowRisk)
+  return times.map((time, i) => ({ time, highRisk: high[i], lowRisk: low[i] }))
+}
+
+export default function SurvivalChart({ highRisk, lowRisk, compact = false }: SurvivalChartProps) {
+  const data = alignSurvivalCurves(highRisk, lowRisk)
+  const tick = { fontSize: compact ? 12 : 14, fill: '#475569' }
 
   return (
-    <div className="w-full overflow-hidden" style={{ height }}>
+    <div className="w-full min-w-0" style={{ height: compact ? 230 : 350 }}>
       <ResponsiveContainer width="100%" height="100%">
-        <LineChart data={data} margin={margin}>
+        <LineChart data={data} margin={{ top: 0, right: 20, left: 4, bottom: 8 }}>
           <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-          <XAxis 
-            dataKey="time" 
-            label={!compact ? { value: '时间 (天)', position: 'insideBottom', offset: -10 } : undefined}
-            tick={{ fontSize: compact ? 10 : 12 }}
-            tickFormatter={(value) => value.toString()}
+          <XAxis
+            dataKey="time"
+            type="number"
+            domain={[0, 'auto']}
+            allowDecimals={false}
+            tickCount={7}
+            tick={tick}
+            tickLine={false}
+            height={42}
+            label={{ value: '随访时间（天）', position: 'insideBottom', offset: 0, ...tick }}
           />
-          <YAxis 
-            label={!compact ? { value: '生存概率', angle: -90, position: 'insideLeft' } : undefined}
-            tick={{ fontSize: compact ? 10 : 12 }}
+          <YAxis
             domain={[0, 1]}
-            tickFormatter={(value) => value.toFixed(1)}
-            width={compact ? 35 : 45}
+            ticks={[0, 0.2, 0.4, 0.6, 0.8, 1]}
+            tick={tick}
+            tickLine={false}
+            tickFormatter={(value) => `${Math.round(value * 100)}%`}
+            width={compact ? 60 : 68}
+            label={{ value: '生存概率', angle: -90, position: 'insideLeft', style: { textAnchor: 'middle' }, ...tick }}
           />
-          <Tooltip 
-            formatter={(value: number, name: string) => [
-              value.toFixed(3), 
-              name === 'highRisk' ? '高风险组生存概率' : '低风险组生存概率'
-            ]}
-            labelFormatter={(label) => `时间: ${label}天`}
-            contentStyle={{ 
-              backgroundColor: 'white', 
-              border: '1px solid #e2e8f0',
-              borderRadius: '8px',
-              fontSize: compact ? '12px' : '14px'
-            }}
+          <Tooltip
+            formatter={(value, name) => [`${(Number(value) * 100).toFixed(1)}%`, `${name}生存概率`]}
+            labelFormatter={(label) => `随访第 ${label} 天`}
+            contentStyle={{ border: '1px solid #e2e8f0', borderRadius: 8, fontSize: tick.fontSize }}
           />
-          <Legend 
-            verticalAlign="top" 
-            height={compact ? 24 : 36}
-            wrapperStyle={{ fontSize: compact ? '12px' : '14px' }}
+          <Legend
+            verticalAlign="top"
+            iconType="plainline"
+            height={compact ? 32 : 40}
+            wrapperStyle={{ fontSize: compact ? 13 : 15 }}
           />
-          <Line 
-            type="monotone" 
-            dataKey="highRisk" 
-            stroke="#ef4444" 
-            strokeWidth={compact ? 2 : 2.5}
-            dot={{ fill: '#ef4444', strokeWidth: 0, r: compact ? 2 : 3 }}
+          <Line
+            type="stepAfter"
+            dataKey="highRisk"
             name="高风险组"
+            stroke="#dc2626"
+            strokeWidth={2.5}
+            dot={false}
+            isAnimationActive={false}
           />
-          <Line 
-            type="monotone" 
-            dataKey="lowRisk" 
-            stroke="#22c55e" 
-            strokeWidth={compact ? 2 : 2.5}
-            dot={{ fill: '#22c55e', strokeWidth: 0, r: compact ? 2 : 3 }}
+          <Line
+            type="stepAfter"
+            dataKey="lowRisk"
             name="低风险组"
+            stroke="#059669"
+            strokeWidth={2.5}
+            dot={false}
+            isAnimationActive={false}
           />
         </LineChart>
       </ResponsiveContainer>

@@ -25,9 +25,9 @@ export default function GeneHeatmap({ genes, compact = false }: GeneHeatmapProps
     return '#8b5cf6'
   }
 
-  const height = compact ? 280 : 350
+  const height = compact ? 246 : 350
   const margin = compact 
-    ? { top: 10, right: 20, left: 50, bottom: 10 }
+    ? { top: 4, right: 24, left: 4, bottom: 0 }
     : { top: 20, right: 30, left: 60, bottom: 20 }
 
   return (
@@ -42,15 +42,15 @@ export default function GeneHeatmap({ genes, compact = false }: GeneHeatmapProps
             <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" horizontal={true} vertical={false} />
             <XAxis 
               type="number"
-              domain={[0, 1.1]}
-              tick={{ fontSize: compact ? 10 : 12 }}
+              domain={[0, 1]}
+              tick={{ fontSize: compact ? 12 : 13 }}
               label={!compact ? { value: '重要性评分 (SHAP)', position: 'insideBottom', offset: -10 } : undefined}
             />
             <YAxis 
               type="category"
               dataKey="gene"
-              tick={{ fontSize: compact ? 10 : 12, fontFamily: 'monospace' }}
-              width={compact ? 50 : 60}
+              tick={{ fontSize: compact ? 12 : 13, fontFamily: 'monospace' }}
+              interval={0} width={compact ? 82 : 90}
             />
             <Tooltip 
               formatter={(value: number) => [value.toFixed(3), '重要性']}
@@ -61,7 +61,7 @@ export default function GeneHeatmap({ genes, compact = false }: GeneHeatmapProps
                 fontSize: compact ? '12px' : '14px'
               }}
             />
-            <Bar dataKey="importance" radius={[0, 4, 4, 0]}>
+            <Bar isAnimationActive={false} dataKey="importance" radius={[0, 4, 4, 0]}>
               {sortedGenes.map((entry, index) => (
                 <Cell key={`cell-${index}`} fill={getBarColor(entry.importance)} />
               ))}
