@@ -21,66 +21,83 @@ import type {
 /* ------------------------------------------------------------------ */
 
 /** TCGA 数据集注册表：各癌种基准性能指标（来自模型训练评估结果） */
-const DATASET_REGISTRY: Record<
+export const DATASET_REGISTRY: Record<
   string,
   DatasetInfo & {
-    dtaesurv: { cindex: number; auc: number }
-    scrsurv: { cindex: number; auc: number }
+    dtaesurv?: { cindex: number; auc: number }
+    scrsurv?: { cindex: number; auc: number }
   }
 > = {
   BLCA: {
     code: 'BLCA',
     name: '膀胱尿路上皮癌',
-    samples: 404,
+    samples: 335,
     omics: ['基因表达'],
+    geneFeatures: 16426, scrFeatures: 2000, events: 152, censored: 183, censorRate: 54.6,
+    supportedModels: ['DTAESurv', 'SCRSurv'],
     dtaesurv: { cindex: 0.6748, auc: 0.7358 },
     scrsurv: { cindex: 0.685, auc: 0.734 },
   },
   CESC: {
     code: 'CESC',
     name: '宫颈鳞状细胞癌',
-    samples: 303,
+    samples: 290,
     omics: ['基因表达'],
+    geneFeatures: 16265, scrFeatures: 2000, events: 68, censored: 222, censorRate: 76.6,
+    supportedModels: ['DTAESurv', 'SCRSurv'],
     dtaesurv: { cindex: 0.7931, auc: 0.8219 },
     scrsurv: { cindex: 0.744, auc: 0.823 },
   },
   LIHC: {
     code: 'LIHC',
     name: '肝细胞癌',
-    samples: 366,
+    samples: 357,
     omics: ['基因表达'],
+    geneFeatures: 16149, scrFeatures: 2000, events: 124, censored: 233, censorRate: 65.3,
+    supportedModels: ['DTAESurv', 'SCRSurv'],
     dtaesurv: { cindex: 0.7612, auc: 0.84 },
     scrsurv: { cindex: 0.721, auc: 0.789 },
   },
   LUAD: {
     code: 'LUAD',
     name: '肺腺癌',
-    samples: 507,
+    samples: 441,
     omics: ['基因表达'],
+    geneFeatures: 16439, scrFeatures: 2000, events: 156, censored: 285, censorRate: 64.6,
+    supportedModels: ['DTAESurv', 'SCRSurv'],
     dtaesurv: { cindex: 0.6968, auc: 0.7195 },
     scrsurv: { cindex: 0.69, auc: 0.754 },
   },
   LGG: {
     code: 'LGG',
     name: '低级别胶质瘤',
-    samples: 511,
+    samples: 504,
     omics: ['基因表达'],
+    geneFeatures: 17928, events: 125, censored: 379, censorRate: 75.2,
+    supportedModels: ['DTAESurv'],
     dtaesurv: { cindex: 0.8623, auc: 0.8952 },
-    scrsurv: { cindex: 0.8623, auc: 0.8952 },
+  },
+  LUSC: {
+    code: 'LUSC', name: '肺鳞状细胞癌', samples: 332, omics: ['基因表达'],
+    geneFeatures: 16477, events: 137, censored: 195, censorRate: 58.7,
+    supportedModels: ['DTAESurv'], dtaesurv: { cindex: 0.6543, auc: 0.6763 },
   },
   SARC: {
     code: 'SARC',
     name: '肉瘤',
-    samples: 254,
+    samples: 250,
     omics: ['基因表达', 'DNA甲基化', 'CNV'],
-    dtaesurv: { cindex: 0.7012, auc: 0.7406 },
+    scrFeatures: 2000, events: 94, censored: 156, censorRate: 62.4,
+    supportedModels: ['SCRSurv'],
     scrsurv: { cindex: 0.748, auc: 0.806 },
   },
   SKCM: {
     code: 'SKCM',
     name: '皮肤黑色素瘤',
-    samples: 462,
+    samples: 447,
     omics: ['基因表达'],
+    geneFeatures: 16221, scrFeatures: 2000, events: 213, censored: 234, censorRate: 52.3,
+    supportedModels: ['DTAESurv', 'SCRSurv'],
     dtaesurv: { cindex: 0.6718, auc: 0.7181 },
     scrsurv: { cindex: 0.677, auc: 0.735 },
   },
@@ -88,17 +105,16 @@ const DATASET_REGISTRY: Record<
 
 /** 获取所有支持的数据集元信息列表 */
 export function getSupportedDatasets(): DatasetInfo[] {
-  return Object.values(DATASET_REGISTRY).map(({ code, name, samples, omics }) => ({
-    code,
-    name,
-    samples,
-    omics,
-  }))
+  return Object.values(DATASET_REGISTRY).map(({ dtaesurv, scrsurv, ...dataset }) => dataset)
 }
 
-/** 按编号获取数据集配置，未知编号时回退到 LUAD */
+/** 按编号获取数据集配置，未知编号返回 undefined，由 API 转换为 400。 */
 export function getDatasetConfig(code: string) {
-  return DATASET_REGISTRY[code] ?? DATASET_REGISTRY.LUAD
+  return DATASET_REGISTRY[code.toUpperCase()]
+}
+
+export function isDatasetSupported(code: string, modelType: ModelType): boolean {
+  return Boolean(DATASET_REGISTRY[code.toUpperCase()]?.supportedModels?.includes(modelType))
 }
 
 /* ------------------------------------------------------------------ */
@@ -202,10 +218,16 @@ const PROGNOSTIC_GENE_POOL = [
 export function generatePrediction(
   datasetCode: string,
   modelType: ModelType,
-  cohortSize = 100
+  cohortSize = 100,
+  options: { hasSurvivalInfo?: boolean; featureCount?: number } = {}
 ): PredictionResult {
   const config = getDatasetConfig(datasetCode)
+  if (!config || !isDatasetSupported(datasetCode, modelType)) {
+    throw new Error(`数据集 ${datasetCode} 不支持 ${modelType}`)
+  }
   const perf = modelType === 'DTAESurv' ? config.dtaesurv : config.scrsurv
+  if (!perf) throw new Error(`数据集 ${datasetCode} 缺少 ${modelType} 基准指标`)
+  const hasSurvivalInfo = options.hasSurvivalInfo !== false
   const rng = createRng(`${modelType}-${datasetCode}-${cohortSize}`)
 
   /* 1. 患者队列模拟：风险评分与生存时间呈负相关 */
@@ -241,8 +263,8 @@ export function generatePrediction(
       lowEvents.push(events[i])
     }
   })
-  const highRiskSurvival = computeKaplanMeier(highTimes, highEvents)
-  const lowRiskSurvival = computeKaplanMeier(lowTimes, lowEvents)
+  const highRiskSurvival = hasSurvivalInfo ? computeKaplanMeier(highTimes, highEvents) : []
+  const lowRiskSurvival = hasSurvivalInfo ? computeKaplanMeier(lowTimes, lowEvents) : []
 
   /* 4. Top 预后基因及重要性评分（重要性随排序递减并叠加扰动） */
   const pool = [...PROGNOSTIC_GENE_POOL]
@@ -270,8 +292,8 @@ export function generatePrediction(
   }
 
   return {
-    cindex: perf.cindex,
-    auc: perf.auc,
+    cindex: hasSurvivalInfo ? perf.cindex : null,
+    auc: hasSurvivalInfo ? perf.auc : null,
     riskScores,
     survivalTimes,
     events,
@@ -279,6 +301,9 @@ export function generatePrediction(
     lowRiskSurvival,
     topGenes,
     modalityContribution,
+    hasSurvivalInfo,
+    sampleCount: cohortSize,
+    featureCount: options.featureCount,
   }
 }
 
@@ -291,10 +316,13 @@ export function generatePrediction(
  * 列：样本编号 / 风险评分 / 生存时间 / 事件标记 / 风险分组
  */
 export function toPatientCsv(result: PredictionResult): string {
-  const header = '样本编号,风险评分,生存时间(天),事件标记,风险分组'
+  const header = '样本编号,风险评分,风险分组,生存时间(天),事件状态'
+  const median = [...result.riskScores].sort((a, b) => a - b)[Math.floor(result.riskScores.length / 2)] ?? 0
   const rows = result.riskScores.map((score, i) => {
-    const group = score > 0 ? '高风险' : '低风险'
-    return `${i + 1},${score.toFixed(4)},${result.survivalTimes[i]},${result.events[i]},${group}`
+    const group = score > median ? '高风险' : '低风险'
+    const time = result.hasSurvivalInfo === false ? '' : result.survivalTimes[i]
+    const event = result.hasSurvivalInfo === false ? '' : result.events[i]
+    return `${i + 1},${score.toFixed(4)},${group},${time},${event}`
   })
   return [header, ...rows].join('\n')
 }
@@ -319,11 +347,11 @@ export function toAnalysisReport(
     '',
     `生成时间   : ${new Date().toLocaleString('zh-CN')}`,
     `分析模型   : ${modelType}`,
-    `数据集     : ${dataset.code}（${dataset.name}）`,
+    `数据集     : ${dataset?.code ?? datasetCode}（${dataset?.name ?? '自定义上传文件'}）`,
     '',
     '---------- 模型性能 ----------',
-    `一致性指数 C-index : ${result.cindex.toFixed(4)}`,
-    `时间依赖 AUC       : ${result.auc.toFixed(4)}`,
+    `一致性指数 C-index : ${result.cindex == null ? '未计算（未检测到生存信息）' : result.cindex.toFixed(4)}`,
+    `时间依赖 AUC       : ${result.auc == null ? '未计算（未检测到生存信息）' : result.auc.toFixed(4)}`,
     '',
     '---------- 队列统计 ----------',
     `样本总数   : ${result.riskScores.length}`,

@@ -1,0 +1,77 @@
+import { chromium } from 'playwright'
+import fs from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import os from 'node:os'
+
+const root = path.resolve(fileURLToPath(new URL('..', import.meta.url)))
+const output = path.join(root, 'docs', 'chapter5')
+fs.mkdirSync(output, { recursive: true })
+const fixtureDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cancerprognosis-ch5-'))
+const sample = path.join(fixtureDir, 'sample-expression.csv')
+const methylation = path.join(fixtureDir, 'sample-methylation.csv')
+const cnv = path.join(fixtureDir, 'sample-cnv.csv')
+const matrix = 'sample_id,TP53,BRCA1,EGFR\nP001,1.2,0.4,2.1\nP002,0.8,0.9,1.7\nP003,1.5,0.2,2.4\nP004,1.0,0.6,1.9\n'
+for (const file of [sample, methylation, cnv]) fs.writeFileSync(file, matrix, 'utf8')
+
+const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROMIUM_PATH || 'C:\\Users\\Haoyuan\\AppData\\Local\\ms-playwright\\chromium-1208\\chrome-win64\\chrome.exe' })
+const context = await browser.newContext({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 })
+const page = await context.newPage()
+await page.goto(process.env.BASE_URL || 'http://localhost:3000', { waitUntil: 'networkidle' })
+await page.evaluate(() => localStorage.clear())
+await page.reload({ waitUntil: 'networkidle' })
+await page.screenshot({ path: path.join(output, 'fig5-9_login.png'), fullPage: false })
+await page.locator('#username').fill('admin')
+await page.locator('#password').fill('admin123')
+await page.getByRole('button', { name: '登录系统' }).click()
+await page.getByRole('tab', { name: '系统概述' }).waitFor()
+
+await page.screenshot({ path: path.join(output, 'fig5-3_system_overview.png'), fullPage: true })
+await page.screenshot({ path: path.join(output, 'fig5-4_dataset_table.png'), fullPage: true })
+
+await page.getByRole('tab', { name: 'DTAESurv 预测' }).click()
+const dtaeFile = page.locator('input[type="file"]').first()
+await dtaeFile.setInputFiles(sample)
+await page.getByText('参考癌种模型 / 队列').waitFor()
+await page.screenshot({ path: path.join(output, 'fig5-5_dtaesurv_main.png'), fullPage: true })
+const dtaeDataset = page.getByRole('combobox').first()
+await dtaeDataset.click()
+await page.getByRole('option', { name: /BLCA/ }).click()
+await page.getByRole('button', { name: '开始预测' }).click()
+await page.waitForTimeout(1600)
+await page.screenshot({ path: path.join(output, 'fig5-6_dtaesurv_results.png'), fullPage: true })
+
+await page.getByRole('tab', { name: 'SCRSurv 预测' }).click()
+const scrFiles = page.locator('input[type="file"]')
+await scrFiles.nth(0).setInputFiles(sample)
+await scrFiles.nth(1).setInputFiles(methylation)
+await scrFiles.nth(2).setInputFiles(cnv)
+await page.getByText('三组学解析完成').waitFor()
+await page.screenshot({ path: path.join(output, 'fig5-7_scrsurv_main.png'), fullPage: true })
+const scrDataset = page.getByRole('combobox').first()
+await scrDataset.click()
+await page.getByRole('option', { name: /BLCA/ }).click()
+await page.getByRole('button', { name: '开始预测' }).click()
+await page.waitForTimeout(1600)
+await page.screenshot({ path: path.join(output, 'fig5-8_scrsurv_results.png'), fullPage: true })
+await page.getByRole('button', { name: 'PDF 报告预览' }).click()
+await page.waitForTimeout(200)
+await page.screenshot({ path: path.join(output, 'fig5-13_pdf_report.png'), fullPage: false })
+await page.getByRole('button', { name: '关闭' }).click()
+
+await page.getByRole('tab', { name: '用户管理' }).click()
+await page.waitForTimeout(200)
+await page.screenshot({ path: path.join(output, 'fig5-10_user_management.png'), fullPage: true })
+await page.getByRole('tab', { name: '任务记录' }).click()
+await page.waitForTimeout(200)
+await page.screenshot({ path: path.join(output, 'fig5-11_task_history.png'), fullPage: true })
+
+await page.getByRole('tab', { name: 'DTAESurv 预测' }).click()
+await page.getByRole('button', { name: '开始预测' }).click()
+await page.waitForTimeout(500)
+await page.screenshot({ path: path.join(output, 'fig5-12_progress.png'), fullPage: false })
+
+await context.close()
+await browser.close()
+fs.rmSync(fixtureDir, { recursive: true, force: true })
+console.log(`Captured chapter 5 screenshots in ${output}`)

@@ -1,0 +1,19 @@
+'use client'
+
+import { useState } from 'react'
+import { Plus, ShieldCheck, UserRound, UserX } from 'lucide-react'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { DEFAULT_USERS, readUsers, saveUsers, type DemoUser } from '@/lib/client-storage'
+
+export default function UserManagement() {
+  const [users, setUsers] = useState<DemoUser[]>(() => { const current = readUsers(); return current.length ? current : DEFAULT_USERS })
+  const [showForm, setShowForm] = useState(false); const [username, setUsername] = useState(''); const [name, setName] = useState(''); const [role, setRole] = useState<'admin' | 'researcher'>('researcher')
+  const update = (next: DemoUser[]) => { setUsers(next); saveUsers(next) }
+  const addUser = () => { if (!username.trim() || !name.trim()) return; update([...users, { username: username.trim(), name: name.trim(), role, enabled: true, createdAt: new Date().toISOString() }]); setUsername(''); setName(''); setShowForm(false) }
+  return <Card><CardHeader className="flex flex-row items-center justify-between"><div><CardTitle>用户管理</CardTitle><p className="mt-1 text-sm text-slate-500">维护展示环境中的用户角色与状态</p></div><Button onClick={() => setShowForm((value) => !value)}><Plus className="mr-1 h-4 w-4" />新增用户</Button></CardHeader><CardContent className="space-y-5">{showForm && <div className="grid gap-3 rounded-lg border bg-slate-50 p-4 md:grid-cols-4"><div><Label>用户名</Label><Input value={username} onChange={(event) => setUsername(event.target.value)} /></div><div><Label>姓名</Label><Input value={name} onChange={(event) => setName(event.target.value)} /></div><div><Label>角色</Label><Select value={role} onValueChange={(value) => setRole(value as DemoUser['role'])}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="researcher">普通研究人员</SelectItem><SelectItem value="admin">系统管理员</SelectItem></SelectContent></Select></div><Button className="self-end" onClick={addUser}>保存用户</Button></div>}<div className="overflow-x-auto"><table className="w-full min-w-[720px] text-sm"><thead><tr className="border-b bg-slate-50 text-left"><th className="px-4 py-3">用户名</th><th className="px-4 py-3">姓名</th><th className="px-4 py-3">角色</th><th className="px-4 py-3">状态</th><th className="px-4 py-3">创建时间</th><th className="px-4 py-3 text-right">操作</th></tr></thead><tbody>{users.map((user) => <tr key={user.username} className="border-b last:border-0"><td className="px-4 py-3 font-mono">{user.username}</td><td className="px-4 py-3">{user.name}</td><td className="px-4 py-3"><Select value={user.role} onValueChange={(value) => update(users.map((item) => item.username === user.username ? { ...item, role: value as DemoUser['role'] } : item))}><SelectTrigger className="h-8 w-36"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="researcher"><UserRound className="mr-1 inline h-3 w-3" />普通研究人员</SelectItem><SelectItem value="admin"><ShieldCheck className="mr-1 inline h-3 w-3" />系统管理员</SelectItem></SelectContent></Select></td><td className="px-4 py-3"><Badge variant={user.enabled ? 'secondary' : 'destructive'}>{user.enabled ? '启用' : '禁用'}</Badge></td><td className="px-4 py-3 text-slate-500">{new Date(user.createdAt).toLocaleDateString('zh-CN')}</td><td className="px-4 py-3 text-right"><Button variant="outline" size="sm" onClick={() => update(users.map((item) => item.username === user.username ? { ...item, enabled: !item.enabled } : item))}>{user.enabled ? <><UserX className="mr-1 h-4 w-4" />禁用</> : '启用'}</Button></td></tr>)}</tbody></table></div></CardContent></Card>
+}

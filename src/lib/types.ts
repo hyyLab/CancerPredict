@@ -33,9 +33,9 @@ export interface ModalityContribution {
 /** 生存预测完整结果（核心业务对象） */
 export interface PredictionResult {
   /** 一致性指数（Harrell's C-index） */
-  cindex: number
+  cindex: number | null
   /** 时间依赖 AUC */
-  auc: number
+  auc: number | null
   /** 患者风险评分序列 */
   riskScores: number[]
   /** 患者生存时间（天） */
@@ -50,6 +50,13 @@ export interface PredictionResult {
   topGenes: GeneImportance[]
   /** 多组学模态贡献度（仅 SCRSurv 使用） */
   modalityContribution?: ModalityContribution[]
+  /** 是否包含可用于生存指标与KM曲线的生存时间/状态 */
+  hasSurvivalInfo?: boolean
+  /** 预测输入的样本数 */
+  sampleCount?: number
+  /** 预测输入的特征数 */
+  featureCount?: number
+  hasSurvivalInfo?: boolean
 }
 
 /** 支持的模型类型 */
@@ -65,12 +72,22 @@ export interface DatasetInfo {
   samples: number
   /** 支持的组学模态 */
   omics: string[]
+  geneFeatures?: number
+  scrFeatures?: number
+  events?: number
+  censored?: number
+  censorRate?: number
+  supportedModels?: ModelType[]
 }
 
 /** DTAESurv 预测请求参数 */
 export interface DTAESurvRequest {
   /** 数据集编号 */
   dataset: string
+  fileName?: string
+  sampleCount?: number
+  featureCount?: number
+  hasSurvivalInfo?: boolean
   /** 编码器层数 */
   encoderLayers: number
   /** 子空间数量 */
@@ -85,14 +102,20 @@ export interface DTAESurvRequest {
 export interface SCRSurvRequest {
   /** 数据集编号 */
   dataset: string
+  fileName?: string
+  sampleCount?: number
+  featureCount?: number
   /** 子空间数量 */
   numSubspaces: number
-  /** 跨模态头数 */
-  crossModalHeads: number
-  /** 对比对齐温度系数 */
-  contrastiveTemp: number
-  /** 重建损失权重 */
+  embedDim: number
+  fusionLayers: number
+  crossAttnLayers: number
+  selfAttnLayers: number
+  dropout: number
+  temperature: number
+  alignWeight: number
   reconWeight: number
+  survWeight: number
 }
 
 /** 预测 API 统一响应结构 */

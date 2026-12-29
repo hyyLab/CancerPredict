@@ -8,7 +8,7 @@
  */
 
 import { NextResponse } from 'next/server'
-import { generatePrediction, getDatasetConfig } from '@/lib/survival-analysis'
+import { generatePrediction, getDatasetConfig, isDatasetSupported } from '@/lib/survival-analysis'
 import type { PredictionResponse, SCRSurvRequest } from '@/lib/types'
 
 export async function POST(request: Request) {
@@ -18,7 +18,7 @@ export async function POST(request: Request) {
     const body = (await request.json()) as Partial<SCRSurvRequest>
 
     // 参数校验：数据集编号必填
-    if (!body.dataset) {
+    if (typeof body.dataset !== 'string' || !body.dataset.trim()) {
       const error: PredictionResponse = {
         success: false,
         message: '缺少必填参数：dataset（数据集编号）',
@@ -26,11 +26,18 @@ export async function POST(request: Request) {
       return NextResponse.json(error, { status: 400 })
     }
 
-    // 校验数据集是否受支持
-    const config = getDatasetConfig(body.dataset)
+    const datasetCode = body.dataset.toUpperCase()
+    const config = getDatasetConfig(datasetCode)
+    if (!config || !isDatasetSupported(datasetCode, 'SCRSurv')) {
+      return NextResponse.json({ success: false, message: `SCRSurv 不支持数据集 ${datasetCode}` }, { status: 400 })
+    }
 
     // 执行多组学融合预测
-    const result = generatePrediction(config.code, 'SCRSurv')
+    const sampleCount = Number(body.sampleCount) > 0 ? Number(body.sampleCount) : config.samples
+    const result = generatePrediction(config.code, 'SCRSurv', sampleCount, {
+      hasSurvivalInfo: body.fileName ? body.hasSurvivalInfo !== false : true,
+      featureCount: Number(body.featureCount) || config.scrFeatures,
+    })
 
     const response: PredictionResponse = {
       success: true,

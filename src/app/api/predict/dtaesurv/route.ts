@@ -7,7 +7,7 @@
  */
 
 import { NextResponse } from 'next/server'
-import { generatePrediction, getDatasetConfig } from '@/lib/survival-analysis'
+import { generatePrediction, getDatasetConfig, isDatasetSupported } from '@/lib/survival-analysis'
 import type { DTAESurvRequest, PredictionResponse } from '@/lib/types'
 
 export async function POST(request: Request) {
@@ -17,7 +17,7 @@ export async function POST(request: Request) {
     const body = (await request.json()) as Partial<DTAESurvRequest>
 
     // 参数校验：数据集编号必填
-    if (!body.dataset) {
+    if (typeof body.dataset !== 'string' || !body.dataset.trim()) {
       const error: PredictionResponse = {
         success: false,
         message: '缺少必填参数：dataset（数据集编号）',
@@ -25,11 +25,18 @@ export async function POST(request: Request) {
       return NextResponse.json(error, { status: 400 })
     }
 
-    // 校验数据集是否受支持
-    const config = getDatasetConfig(body.dataset)
+    const datasetCode = body.dataset.toUpperCase()
+    const config = getDatasetConfig(datasetCode)
+    if (!config || !isDatasetSupported(datasetCode, 'DTAESurv')) {
+      return NextResponse.json({ success: false, message: `DTAESurv 不支持数据集 ${datasetCode}` }, { status: 400 })
+    }
 
     // 执行预测（超参数用于记录推理配置，本版本算法库以数据集基准指标为准）
-    const result = generatePrediction(config.code, 'DTAESurv')
+    const sampleCount = Number(body.sampleCount) > 0 ? Number(body.sampleCount) : config.samples
+    const result = generatePrediction(config.code, 'DTAESurv', sampleCount, {
+      hasSurvivalInfo: body.fileName ? body.hasSurvivalInfo !== false : true,
+      featureCount: Number(body.featureCount) || config.geneFeatures,
+    })
 
     const response: PredictionResponse = {
       success: true,
